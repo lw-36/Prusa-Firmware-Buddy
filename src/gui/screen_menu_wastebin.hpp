@@ -19,6 +19,7 @@ using ScreenMenuWastebin_ = ScreenMenu<GuiDefaults::MenuFooter, MI_RETURN,
     MI_NOZZLE_CLEANER_RESET_PURGES,
 #endif
 #if HAS_INDX()
+    MI_NOZZLE_CLEANER_DEEP_CLEAN_INTERVAL,
     MI_NOZZLE_CLEANER_X_OFFSET,
     MI_NOZZLE_CLEANER_Y_OFFSET,
 #endif

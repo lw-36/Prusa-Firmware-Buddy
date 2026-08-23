@@ -14,6 +14,9 @@
 #endif
 #include <feature/print_status_message/print_status_message_guard.hpp>
 #if HAS_INDX()
+    #include <array>
+    #include <config_store/store_instance.hpp>
+    #include <marlin_server.hpp>
     #include <mapi/parking.hpp>
 #endif
 
@@ -228,6 +231,40 @@ namespace {
     void lower_bed_for_bin_travel() {
         mapi::park({ .z = mapi::ParkingPosition::AtLeast { .above_print = 3.0f } });
     }
+
+    // RAM-only: losing the count across a reset just delays the next deep clean by up to one
+    // interval, which doesn't warrant EEPROM wear.
+    std::array<uint8_t, PhysicalToolIndex::count> toolpicks_since_deep_clean {};
+
+    /// Counts this as a toolchange-into-the-cleaner for the currently selected tool (only while
+    /// printing) and reports whether that reaches the configured deep-clean interval.
+    /// Every real per-toolchange cleaner visit goes through load_and_execute(enter_cleaner) -
+    /// both PrusaSlicer's "purge station" and "wipe tower" toolchange scripts call G12 S90
+    /// unconditionally - so hooking there (rather than on the T-command pickup itself) is what
+    /// actually observes real per-toolchange cleaning, regardless of how it's triggered.
+    bool register_cleaner_visit_and_check_deep_clean_due() {
+        if (!marlin_server::is_printing()) {
+            return false;
+        }
+
+        const auto tool = PhysicalToolIndex::currently_selected_opt();
+        if (!tool.has_value()) {
+            return false;
+        }
+
+        const auto interval = config_store().nozzle_cleaner_deep_clean_interval.get();
+        if (interval == 0) {
+            return false;
+        }
+
+        auto &counter = toolpicks_since_deep_clean[tool->to_raw()];
+        if (++counter < interval) {
+            return false;
+        }
+
+        counter = 0;
+        return true;
+    }
 } // namespace
 #endif
 
@@ -255,6 +292,8 @@ void load_sequence(Sequence seq) {
 
 bool load_and_execute(Sequence seq) {
 #if HAS_INDX()
+    const bool entering_cleaner = (seq == Sequence::enter_cleaner);
+
     switch (seq) {
     case Sequence::enter_cleaner:
         if (is_inside_bin()) {
@@ -302,6 +341,14 @@ bool load_and_execute(Sequence seq) {
 
 #if HAS_WASTEBIN_FILL_TRACKING()
     WastebinWatcher::instance().account_sequence(seq);
+#endif
+
+#if HAS_INDX()
+    if (entering_cleaner && register_cleaner_visit_and_check_deep_clean_due()) {
+        // Every Nth toolchange onto a tool, deep clean it in addition to whatever the sliced
+        // gcode does next
+        load_and_execute(Sequence::deep_clean);
+    }
 #endif
 
     return true;
@@ -353,5 +400,11 @@ bool execute() {
 void reset() {
     nozzle_cleaner_gcode_loader_instance().reset();
 }
+
+#if HAS_INDX()
+void reset_deep_clean_progress() {
+    toolpicks_since_deep_clean.fill(0);
+}
+#endif
 
 } // namespace nozzle_cleaner
