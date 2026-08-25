@@ -12,6 +12,7 @@ struct M109Flags {
   bool autotemp = false;         // Use print fan to assist cooling/heating during wait
   std::optional<float> display_temp = std::nullopt; // If nullopt -> display nozzle temp
   std::optional<float> early_return_temperature = std::nullopt; // If set, wait for this temperature without changing the target; capped by the regular target wait (M109 `C`)
+  bool is_tool_target = false; // The target is the tool's own, which a user's Tune-menu override may replace (M109 `U`)
 };
 
 /**
