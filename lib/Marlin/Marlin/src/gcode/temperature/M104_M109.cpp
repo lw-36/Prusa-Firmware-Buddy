@@ -41,6 +41,7 @@
 #endif
 
 #include "marlin_server.hpp"
+#include <hotend_temp_override.hpp>
 
 /** \addtogroup G-Codes
  * @{
@@ -51,13 +52,15 @@
  *
  *#### Usage
  *
- *    M104 [ S | D | T ]
+ *    M104 [ S | D | T | U ]
  *
  * #### Parameters
  *
  * - `S` - Set temperature
  * - `D` - Display temperature (otherwise actual temp will be displayed)
  * - `T` - Tool
+ * - `U` - `S` is the tool's own target, which a user's Tune-menu override may replace.
+ *         Without it, `S` is applied as is.
  */
 void GcodeSuite::M104() {
 
@@ -72,7 +75,7 @@ void GcodeSuite::M104() {
       singlenozzle_temp[tool->to_raw()] = temp;
       if (!stdext::holds_value(PhysicalToolIndex::currently_selected(), *tool)) return;
     #endif
-    thermalManager.setTargetHotend(temp, *tool);
+    thermalManager.setTargetHotend(hotend_temp_override::resolve_gcode_target_temp(*tool, temp, parser.seen('U')), *tool);
   }
 
   if(parser.seenval('D')) {
@@ -87,7 +90,7 @@ void GcodeSuite::M104() {
  *
  *#### Usage
  *
- *    M109 [ S | R | C | D | F | T ]
+ *    M109 [ S | R | C | D | F | T | U ]
  *
  * #### Parameters
  *
@@ -98,6 +101,8 @@ void GcodeSuite::M104() {
  * - `D` - Display temperature (otherwise actual temp will be displayed)
  * - `F` - Autotemp flag.
  * - `T` - Tool
+ * - `U` - `S`/`R` is the tool's own target, which a user's Tune-menu override may replace.
+ *         Without it, `S`/`R` is applied as is.
  */
 void GcodeSuite::M109() {
   const std::optional<PhysicalToolIndex> tool = stdext::get_optional<PhysicalToolIndex>(get_target_physical_from_command());
@@ -112,6 +117,7 @@ void GcodeSuite::M109() {
     .autotemp = parser.boolval('F'),
     .display_temp = parser.seenval('D') ? std::optional<float>(parser.value_celsius()) : std::nullopt,
     .early_return_temperature = parser.seenval('C') ? std::optional<float>(parser.value_celsius()) : std::nullopt,
+    .is_tool_target = parser.seen('U'),
   };
   M109_no_parser(*tool, flags);
 }
@@ -128,7 +134,7 @@ void M109_no_parser(PhysicalToolIndex tool, const M109Flags& flags) {
       singlenozzle_temp[tool.to_raw()] = temp;
       if (!stdext::holds_value(PhysicalToolIndex::currently_selected(), tool)) return;
     #endif
-    thermalManager.setTargetHotend(temp, tool);
+    thermalManager.setTargetHotend(hotend_temp_override::resolve_gcode_target_temp(tool, temp, flags.is_tool_target), tool);
     if(flags.display_temp.has_value()) {
       // Override display_temp set by setTargetHotend
       // This is a legit use
