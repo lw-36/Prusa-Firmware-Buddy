@@ -27,6 +27,7 @@ using ScreenMenuLightsBase = BasicScreenMenu<
 #endif
 #if HAS_LIGHT_DIMMING()
     MI_LCD_DIMMING_ENABLE,
+    MI_LCD_DIMMED_BRIGHTNESS,
 #endif
     MI_ALWAYS_HIDDEN>;
 

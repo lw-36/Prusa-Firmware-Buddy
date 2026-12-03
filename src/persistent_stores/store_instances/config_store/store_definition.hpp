@@ -643,6 +643,8 @@ struct CurrentStore
     StoreItem<uint8_t, PWM255::from_percent(40).value, ItemFlag::user_interface, journal::hash("XBuddy Extension Chamber LEDs dimmed PWM")> lights_dimmed_brightness;
     /// Whether the display dims down together with the lights
     StoreItem<bool, true, ItemFlag::user_interface, journal::hash("LCD Dimming Enabled")> lcd_dimming_enabled;
+    /// Brightness of the display backlight while dimmed, as the eye sees it, in percent; 0 = off
+    StoreItem<uint8_t, 40, ItemFlag::user_interface, journal::hash("LCD Dimmed Brightness")> lcd_dimmed_brightness;
 #endif
 
     StoreItem<bool, true, ItemFlag::user_interface, journal::hash("Enable Serial Printing Screen")> serial_print_screen_enabled;

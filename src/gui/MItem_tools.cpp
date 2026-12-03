@@ -985,6 +985,22 @@ void MI_LCD_DIMMING_ENABLE::Loop() {
 }
 
 /**********************************************************************************************/
+// MI_LCD_DIMMED_BRIGHTNESS
+
+MI_LCD_DIMMED_BRIGHTNESS::MI_LCD_DIMMED_BRIGHTNESS()
+    : WiSpin(leds::LEDManager::instance().get_lcd_dimmed_brightness(), numeric_input_config::percent_with_off, _(label)) {
+}
+
+void MI_LCD_DIMMED_BRIGHTNESS::OnClick() {
+    leds::LEDManager::instance().set_lcd_dimmed_brightness(static_cast<uint8_t>(value()));
+}
+
+void MI_LCD_DIMMED_BRIGHTNESS::Loop() {
+    set_enabled(buddy::LightDimmer::instance().get_mode() != buddy::DimmingMode::never
+        && leds::LEDManager::instance().get_lcd_dimming_enabled());
+}
+
+/**********************************************************************************************/
 // MI_LIGHTS_DIMMING_MODE
 static constexpr EnumArray<buddy::DimmingMode, const char *, buddy::DimmingMode::_cnt> dimming_mode_values {
     { buddy::DimmingMode::never, N_("Never") },

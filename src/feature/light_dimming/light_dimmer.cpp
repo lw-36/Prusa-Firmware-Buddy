@@ -76,9 +76,13 @@ void LightDimmer::update() {
 }
 
 uint8_t LightDimmer::brightness(uint8_t max_brightness, DimDuringAlerts dim_during_alerts) const {
+    return brightness(max_brightness, dimmed_brightness_, dim_during_alerts);
+}
+
+uint8_t LightDimmer::brightness(uint8_t max_brightness, uint8_t dimmed_brightness, DimDuringAlerts dim_during_alerts) const {
     const float dim_factor = dim_during_alerts == DimDuringAlerts::no && is_alert_ ? 0.f : dim_factor_.load();
     const float bright = max_brightness;
-    const float dimmed = std::min(dimmed_brightness_.load(), max_brightness);
+    const float dimmed = std::min(dimmed_brightness, max_brightness);
     return static_cast<uint8_t>(std::lround(std::lerp(bright, dimmed, dim_factor)));
 }
 
