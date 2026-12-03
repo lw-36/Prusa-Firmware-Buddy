@@ -39,6 +39,9 @@ public:
     /// Never above the max, so dimming cannot brighten a light the user turned down.
     [[nodiscard]] uint8_t brightness(uint8_t max_brightness, DimDuringAlerts dim_during_alerts) const;
 
+    /// Same as above, but for a light with its own dimmed brightness, 0 = off, 255 = full
+    [[nodiscard]] uint8_t brightness(uint8_t max_brightness, uint8_t dimmed_brightness, DimDuringAlerts dim_during_alerts) const;
+
 private:
     static constexpr uint32_t dim_down_ms = 5000; ///< Duration of the transition to dimmed
     static constexpr uint32_t dim_up_ms = 500; ///< Duration of the transition back to bright

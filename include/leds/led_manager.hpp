@@ -39,6 +39,10 @@ public:
     /// Whether the display dims down together with the lights
     bool get_lcd_dimming_enabled() const;
     void set_lcd_dimming_enabled(bool value);
+
+    /// Brightness of the display backlight while dimmed, as the eye sees it, in percent; 0 = off
+    uint8_t get_lcd_dimmed_brightness() const;
+    void set_lcd_dimmed_brightness(uint8_t value);
 #endif
 
 private:
@@ -58,6 +62,7 @@ private:
     std::atomic<bool> is_lcd_off_ = false;
 #if HAS_LIGHT_DIMMING()
     std::atomic<bool> lcd_dimming_enabled_ = false;
+    std::atomic<uint8_t> lcd_dimmed_brightness_ = 40;
 #endif
 };
 

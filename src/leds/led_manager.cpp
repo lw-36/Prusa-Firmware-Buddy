@@ -99,6 +99,7 @@ void LEDManager::init() {
     lcd_brightness_ = config_store().lcd_brightness.get();
 #if HAS_LIGHT_DIMMING()
     lcd_dimming_enabled_ = config_store().lcd_dimming_enabled.get();
+    lcd_dimmed_brightness_ = config_store().lcd_dimmed_brightness.get();
 #endif
 
     // update the LEDs in init to turn them off (in case they were set to a color before a reset)
@@ -257,6 +258,15 @@ void LEDManager::set_lcd_dimming_enabled(bool value) {
     config_store().lcd_dimming_enabled.set(value);
     lcd_dimming_enabled_ = value;
 }
+
+uint8_t LEDManager::get_lcd_dimmed_brightness() const {
+    return lcd_dimmed_brightness_;
+}
+
+void LEDManager::set_lcd_dimmed_brightness(uint8_t value) {
+    config_store().lcd_dimmed_brightness.set(value);
+    lcd_dimmed_brightness_ = value;
+}
 #endif
 
 void LEDManager::update_lcd_brightness() {
@@ -265,7 +275,8 @@ void LEDManager::update_lcd_brightness() {
 #if HAS_LIGHT_DIMMING()
     if (lcd_dimming_enabled_) {
         // Fade in perceived brightness, so the steps look even
-        brightness = buddy::LightDimmer::instance().brightness(brightness, buddy::DimDuringAlerts::no);
+        const uint8_t dimmed_brightness = std::min<uint8_t>(lcd_dimmed_brightness_, 100) * 255 / 100;
+        brightness = buddy::LightDimmer::instance().brightness(brightness, dimmed_brightness, buddy::DimDuringAlerts::no);
     }
 #endif
 
